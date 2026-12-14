@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>LexiBridge — Language Translation Studio</title>
+<meta name="description" content="LexiBridge translator studio: enter text, choose source and target languages, translate with pronunciation support and audio playback." />
+<meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 11h14M9 16h9M9 21h6' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+
+<!-- Fonts load without blocking first paint; system stack renders instantly -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" />
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" /></noscript>
+
+<style>
+/* ============================================================
+   Design tokens
+   ============================================================ */
+:root{
+  --font-sans:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --zoom:1.25;
+
+  --bg:#f6f8fb;
+  --bg-grad:radial-gradient(1200px 600px at 50% -10%,#eaf1ff 0%,rgba(234,241,255,0) 60%);
+  --surface:#ffffff;
+  --surface-2:#f8fafc;
+  --surface-3:#f1f5f9;
+  --border:#e3e8ef;
+  --border-soft:#eef2f6;
+  --border-strong:#cbd5e1;
+
+  --text:#0f172a;
+  --text-2:#334155;
+  --muted:#64748b;
+  --faint:#94a3b8;
+
+  --accent:#2563eb;
+  --accent-hover:#1d4ed8;
+  --accent-soft:#eff6ff;
+  --accent-ring:rgba(37,99,235,.18);
+  --danger:#dc2626;
+  --danger-soft:#fef2f2;
+  --success:#059669;
+
+  --r-sm:8px; --r-md:10px; --r-lg:14px; --r-xl:18px;
+  --sh-1:0 1px 2px rgba(15,23,42,.06);
+  --sh-2:0 4px 14px rgba(15,23,42,.07);
+  --sh-3:0 12px 34px rgba(15,23,42,.11);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --t-fast:140ms; --t-med:240ms;
+}
+html[data-theme="dark"]{
+  --bg:#080c14;
+  --bg-grad:radial-gradient(1200px 600px at 50% -10%,rgba(37,99,235,.16) 0%,rgba(37,99,235,0) 62%);
+  --surface:#0f1622;
+  --surface-2:#141c2a;
+  --surface-3:#1b2433;
+  --border:#253044;
+  --border-soft:#1c2534;
+  --border-strong:#35435c;
+
+  --text:#e8eef7;
+  --text-2:#cbd5e1;
+  --muted:#94a3b8;
+  --faint:#6b7a90;
+
+  --accent:#3b82f6;
+  --accent-hover:#60a5fa;
+  --accent-soft:rgba(59,130,246,.14);
+  --accent-ring:rgba(59,130,246,.32);
+  --danger:#f87171;
+  --danger-soft:rgba(248,113,113,.12);
+  --success:#34d399;
+
+  --sh-1:0 1px 2px rgba(0,0,0,.4);
+  --sh-2:0 4px 16px rgba(0,0,0,.38);
+  --sh-3:0 16px 40px rgba(0,0,0,.5);
+}
+
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{
+  margin:0;font-family:var(--font-sans);color:var(--text);background:var(--bg);
+  background-image:var(--bg-grad);background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;overflow:hidden;
+}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+::selection{background:var(--accent-ring)}
+svg{display:block;flex:none}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ============================================================
+   App shell
+   ============================================================ */
+.app{
+  height:calc(100dvh / var(--zoom));width:100%;zoom:var(--zoom);
+  display:flex;flex-direction:column;min-height:0;
+}
+
+.topbar{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:20px;
+  height:60px;padding:0 clamp(14px,3vw,28px);
+  background:color-mix(in srgb,var(--surface) 88%,transparent);
+  backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);
+  border-bottom:1px solid var(--border);position:relative;z-index:20;
+}
+.brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;letter-spacing:-.02em;color:var(--text);text-decoration:none;flex:none}
+.brand-mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:grid;place-items:center;color:#fff;box-shadow:var(--sh-1)}
+.brand-mark svg{width:15px;height:15px}
+
+.nav{display:flex;align-items:center;gap:4px;background:var(--surface-3);padding:4px;border-radius:11px;border:1px solid var(--border-soft)}
+.nav button{
+  display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:500;color:var(--muted);
+  padding:7px 14px;border-radius:8px;transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease);
+}
+.nav button svg{width:15px;height:15px}
+.nav button:hover{color:var(--text)}
+.nav button[aria-selected="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--sh-1)}
+.nav .count{font-size:11px;font-weight:700;background:var(--accent);color:#fff;border-radius:999px;padding:1px 6px;line-height:1.5}
+
+.top-actions{display:flex;align-items:center;gap:8px;flex:none}
+.icon-btn{
+  width:36px;height:36px;display:grid;place-items:center;border-radius:9px;color:var(--muted);
+  border:1px solid transparent;transition:background var(--t-fast),color var(--t-fast),border-color var(--t-fast);
+}
+.icon-btn svg{width:18px;height:18px}
+.icon-btn:hover{background:var(--surface-3);color:var(--text);border-color:var(--border)}
+
+.zoom{display:flex;align-items:center;gap:1px;background:var(--surface-3);border:1px solid var(--border-soft);border-radius:9px;padding:2px}
+.zoom button{
+  display:grid;place-items:center;height:30px;border-radius:7px;color:var(--muted);
+  transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease);
+}
+.zoom .z-step{width:28px;font-size:17px;font-weight:600;line-height:1}
+.zoom .z-val{min-width:54px;padding:0 6px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text-2)}
+.zoom button:hover{background:var(--surface);color:var(--text);box-shadow:var(--sh-1)}
+.zoom button:active{transform:scale(.94)}
+
+.btn-new{
+  display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:500;color:var(--text-2);
+  border:1px solid var(--border-strong);background:var(--surface);border-radius:9px;padding:8px 14px;
+  transition:border-color var(--t-fast),background var(--t-fast),box-shadow var(--t-fast),transform var(--t-fast);
+}
+.btn-new svg{width:15px;height:15px}
+.btn-new:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.btn-new:active{transform:scale(.97)}
+
+/* ============================================================
+   Workspace / views
+   ============================================================ */
+.workspace{flex:1;min-height:0;position:relative}
+.view{
+  position:absolute;inset:0;display:none;flex-direction:column;min-height:0;
+  width:100%;margin:0;padding:clamp(12px,1.8vw,22px) clamp(16px,3.2vw,46px) clamp(10px,1.4vw,16px);
+  overflow-y:auto;overscroll-behavior:contain;
+}
+.view.active{display:flex;animation:viewIn .28s var(--ease)}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.view-scroll{overflow-y:auto;overscroll-behavior:contain;padding-bottom:8px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:99px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:var(--muted);background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- Studio head ---------- */
+.studio-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:14px;flex:none}
+h1{font-size:clamp(20px,2.2vw,27px);font-weight:700;letter-spacing:-.028em;line-height:1.15;color:var(--text)}
+.subtitle{margin-top:5px;font-size:13.5px;line-height:1.5;color:var(--muted);max-width:56ch}
+.tone-block{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:none}
+.tone-label{font-size:11.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--faint)}
+.segmented{display:inline-flex;gap:2px;padding:3px;background:var(--surface-3);border:1px solid var(--border-soft);border-radius:10px}
+.segmented button{
+  font-size:13px;font-weight:500;color:var(--muted);padding:6px 14px;border-radius:7px;
+  transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast);
+}
+.segmented button:hover{color:var(--text)}
+.segmented button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--sh-1)}
+
+/* ---------- Language bar ---------- */
+.lang-card{
+  flex:none;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
+  padding:12px 15px 14px;box-shadow:var(--sh-1);margin-bottom:12px;
+}
+.lang-row{display:flex;align-items:flex-end;gap:10px}
+.field{flex:1 1 0;min-width:0}
+.field label{display:block;font-size:11.5px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+.select-wrap{position:relative}
+.field select{
+  width:100%;height:42px;padding:0 36px 0 12px;font-size:14px;color:var(--text-2);
+  background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--r-sm);
+  appearance:none;-webkit-appearance:none;cursor:pointer;transition:border-color var(--t-fast),box-shadow var(--t-fast),background var(--t-fast);
+}
+.field select:hover{border-color:var(--muted)}
+.field select:focus{border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px var(--accent-ring);outline:none}
+.select-chevron{position:absolute;right:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted);pointer-events:none}
+.btn-swap{
+  flex:none;width:42px;height:42px;display:grid;place-items:center;background:var(--surface-2);
+  border:1px solid var(--border-strong);border-radius:var(--r-sm);color:var(--text-2);
+  transition:background var(--t-fast),border-color var(--t-fast),color var(--t-fast),transform var(--t-med) var(--ease);
+}
+.btn-swap svg{width:17px;height:17px}
+.btn-swap:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.btn-swap.spin svg{transform:rotate(180deg);transition:transform var(--t-med) var(--ease)}
+.btn-translate{
+  flex:none;height:42px;padding:0 26px;border-radius:var(--r-sm);background:var(--accent);color:#fff;
+  font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 1px 2px rgba(37,99,235,.3),0 6px 16px var(--accent-ring);
+  transition:background var(--t-fast),transform var(--t-fast),box-shadow var(--t-fast),opacity var(--t-fast);
+}
+.btn-translate:hover:not(:disabled){background:var(--accent-hover);transform:translateY(-1px);box-shadow:0 2px 4px rgba(37,99,235,.3),0 10px 22px var(--accent-ring)}
+.btn-translate:active:not(:disabled){transform:translateY(0)}
+.btn-translate:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.spinner{width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .7s linear infinite;display:none}
+.btn-translate.loading .spinner{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- Panels ---------- */
+.panels{
+  flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:0;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
+  box-shadow:var(--sh-1);overflow:hidden;
+}
+.pane{display:flex;flex-direction:column;min-width:0;min-height:0}
+.pane + .pane{border-left:1px solid var(--border)}
+.pane-head{
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:11px 16px;border-bottom:1px solid var(--border-soft);min-height:50px;background:var(--surface);
+}
+.pane-title{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--text);min-width:0}
+.pane-title .sep{color:var(--border-strong)}
+.pane-title .lang-name{font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{
+  font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  background:var(--accent-soft);color:var(--accent);padding:3px 8px;border-radius:999px;white-space:nowrap;
+}
+.pane-actions{display:flex;align-items:center;gap:3px;flex:none}
+.action-btn{
+  display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--muted);
+  padding:6px 9px;border-radius:7px;transition:background var(--t-fast),color var(--t-fast),opacity var(--t-fast);
+}
+.action-btn svg{width:15px;height:15px}
+.action-btn:hover:not(:disabled){color:var(--text);background:var(--surface-3)}
+.action-btn:disabled{opacity:.45;cursor:not-allowed}
+.action-btn.bordered{border:1px solid var(--border-strong)}
+.action-btn.bordered:hover:not(:disabled){background:var(--surface-2);border-color:var(--muted)}
+.action-btn.speaking{color:var(--accent);background:var(--accent-soft)}
+.action-btn.speaking svg{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+.pane-body{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.pane-body .output-wrap{position:relative;z-index:1}
+.pane-body .output-empty,.pane-body .skeleton{z-index:0}
+textarea#sourceText{
+  flex:1;width:100%;min-height:0;border:none;outline:none;resize:none;background:transparent;
+  padding:16px 18px;font-size:15.5px;line-height:1.7;color:var(--text);
+}
+textarea#sourceText::placeholder{color:var(--faint)}
+.output-wrap{
+  flex:1;min-height:0;overflow-y:auto;padding:16px 18px;font-size:15.5px;line-height:1.7;color:var(--text);
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.output-wrap mark{background:var(--accent-soft);color:var(--accent);border-radius:3px;padding:0 2px}
+.output-empty{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
+  padding:24px;font-size:13.5px;line-height:1.6;color:var(--faint);pointer-events:none;
+}
+.output-empty .inner{max-width:290px}
+.output-error{color:var(--danger)}
+.skeleton{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;padding:16px 18px}
+.skeleton span{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--surface-3) 25%,var(--border) 37%,var(--surface-3) 63%);background-size:400% 100%;animation:shimmer 1.3s ease-in-out infinite}
+.skeleton span:nth-child(2){width:88%}.skeleton span:nth-child(3){width:70%}.skeleton span:nth-child(4){width:80%}
+@keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+.pane-foot{
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:9px 16px;border-top:1px solid var(--border-soft);font-size:11.5px;color:var(--muted);
+  font-variant-numeric:tabular-nums;background:var(--surface);
+}
+.pane-foot .spacer{flex:1}
+.pane-foot .hint{color:var(--faint)}
+.pane-foot .hint kbd{font-family:var(--font-sans);font-size:10.5px;background:var(--surface-3);border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:1px 4px;margin:0 1px}
+.warn{color:#d97706}.warn svg{width:12px;height:12px;display:inline-block;vertical-align:-1px;margin-right:3px}
+
+/* ---------- Quick sample rail ---------- */
+.rail-wrap{flex:none;margin-top:12px;min-height:0}
+.rail-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:8px}
+.rail-head h2{font-size:14.5px;font-weight:700;letter-spacing:-.01em;color:var(--text)}
+.rail-head p{font-size:12.5px;color:var(--muted)}
+.rail{
+  display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;padding-bottom:6px;scroll-snap-type:x proximity;
+  scrollbar-width:thin;
+}
+.chip{
+  flex:none;width:236px;scroll-snap-align:start;text-align:left;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r-md);padding:11px 14px;box-shadow:var(--sh-1);
+  transition:border-color var(--t-fast),box-shadow var(--t-fast),transform var(--t-fast) var(--ease);
+  display:flex;flex-direction:column;gap:5px;
+}
+.chip:hover{border-color:var(--accent);box-shadow:var(--sh-2);transform:translateY(-2px)}
+.chip[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)}
+.chip-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chip-title{font-size:13px;font-weight:600;color:var(--text-2)}
+.chip-arrow{color:var(--faint);transition:color var(--t-fast),transform var(--t-fast)}
+.chip:hover .chip-arrow{color:var(--accent);transform:translateX(2px)}
+.chip-arrow svg{width:14px;height:14px}
+.chip-text{font-size:12px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chip-meta{font-size:10.5px;color:var(--faint);font-weight:500}
+
+/* ---------- Cards (samples / history views) ---------- */
+.view-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:16px;flex:none}
+.view-head h2{font-size:20px;font-weight:700;letter-spacing:-.02em;color:var(--text)}
+.view-head p{font-size:13.5px;color:var(--muted);margin-top:4px}
+.link-btn{font-size:13px;font-weight:500;color:var(--muted);padding:6px 10px;border-radius:7px;transition:background var(--t-fast),color var(--t-fast)}
+.link-btn:hover{background:var(--danger-soft);color:var(--danger)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:14px}
+.card{
+  text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
+  padding:16px 18px 15px;box-shadow:var(--sh-1);display:flex;flex-direction:column;
+  transition:border-color var(--t-fast),box-shadow var(--t-fast),transform var(--t-fast) var(--ease);
+}
+.card:hover{border-color:var(--accent);box-shadow:var(--sh-2);transform:translateY(-2px)}
+.card[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card-title{font-size:14px;font-weight:600;color:var(--text-2)}
+.card-text{margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--muted)}
+.card-meta{margin-top:auto;padding-top:12px;font-size:11.5px;color:var(--faint);font-weight:500}
+.badge{font-size:11px;font-weight:600;color:var(--text-2);background:var(--surface-3);border:1px solid var(--border);border-radius:999px;padding:3px 9px;white-space:nowrap}
+
+.history{display:flex;flex-direction:column;gap:10px}
+.h-item{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);padding:13px 16px;box-shadow:var(--sh-1);transition:border-color var(--t-fast),box-shadow var(--t-fast)}
+.h-item:hover{border-color:var(--border-strong);box-shadow:var(--sh-2)}
+.h-main{flex:1;min-width:0;text-align:left}
+.h-src{font-size:13.5px;color:var(--text);line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h-dst{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.h-meta{display:flex;align-items:center;gap:9px;flex:none;font-size:11.5px;color:var(--faint)}
+.btn-icon-danger{width:32px;height:32px;display:grid;place-items:center;border-radius:7px;color:var(--faint);transition:background var(--t-fast),color var(--t-fast)}
+.btn-icon-danger svg{width:15px;height:15px}
+.btn-icon-danger:hover{color:var(--danger);background:var(--danger-soft)}
+.empty{text-align:center;padding:56px 20px;color:var(--muted)}
+.empty svg{width:44px;height:44px;color:var(--border-strong);margin:0 auto 14px}
+.empty strong{display:block;font-size:15px;color:var(--text-2);margin-bottom:5px}
+.empty p{font-size:13.5px;line-height:1.6;max-width:42ch;margin:0 auto}
+
+/* ---------- Toast ---------- */
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);z-index:100;
+  background:var(--text);color:var(--bg);font-size:13px;font-weight:500;
+  padding:10px 18px;border-radius:999px;box-shadow:var(--sh-3);
+  opacity:0;pointer-events:none;transition:opacity var(--t-med) var(--ease),transform var(--t-med) var(--ease);
+  max-width:calc(100vw - 32px);text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- Shortcut overlay ---------- */
+.shortcuts{position:fixed;inset:0;z-index:120;display:none;place-items:center;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);padding:20px}
+.shortcuts.open{display:grid}
+.shortcuts-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--sh-3);width:min(440px,100%);padding:22px 24px}
+.shortcuts-panel h3{font-size:16px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+.shortcuts-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--border-soft);font-size:13.5px;color:var(--text-2)}
+.shortcuts-row:last-child{border-bottom:none}
+kbd{font-family:var(--font-sans);font-size:11.5px;font-weight:600;background:var(--surface-3);border:1px solid var(--border-strong);border-bottom-width:2px;border-radius:5px;padding:2px 7px;color:var(--text-2);white-space:nowrap}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width:1080px){
+  .subtitle{max-width:46ch}
+}
+@media (max-width:860px){
+  body{overflow:auto}
+  .app{height:auto;min-height:calc(100dvh / var(--zoom))}
+  .workspace{position:static;flex:1}
+  .view{position:static;display:none;min-height:0;padding-bottom:28px}
+  .view.active{display:block}
+  .panels{grid-template-columns:1fr}
+  .pane{min-height:260px}
+  .pane + .pane{border-left:none;border-top:1px solid var(--border)}
+  .view-scroll{overflow:visible}
+  .studio-head{align-items:flex-start}
+  .tone-block{align-items:flex-start}
+  .lang-row{flex-wrap:wrap}
+  .field{flex:1 1 calc(50% - 30px)}
+  .btn-translate{flex:1 1 100%;width:100%}
+  .h-meta .time{display:none}
+}
+@media (max-width:620px){
+  .nav button span.txt{display:none}
+  .nav button{padding:8px 10px}
+  .brand-name{display:none}
+  .btn-new span{display:none}
+  .btn-new{padding:9px}
+  .field{flex:1 1 100%}
+  .btn-swap{order:3}
+  .rail{gap:10px}
+  .chip{width:210px}
+  .pane-foot .hint{display:none}
+  .cards{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+
+<!-- SVG icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-translate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h10M9 4v4c0 4.4-1.8 8.2-4.5 10"/><path d="M7 14c1.6 2.4 4 4 6.5 4.8"/><path d="m14 20 4.5-11L23 20"/><path d="M15.6 16.6h5.8"/></symbol>
+    <symbol id="i-samples" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-speak" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></symbol>
+    <symbol id="i-clear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-empty" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+
+  <!-- ================= Top bar ================= -->
+  <header class="topbar">
+    <a class="brand" href="#" id="brand">
+      <span class="brand-mark"><svg><use href="#i-translate"/></svg></span>
+      <span class="brand-name">LexiBridge</span>
+    </a>
+
+    <nav class="nav" role="tablist" aria-label="Workspace sections">
+      <button role="tab" aria-selected="true" data-view="translator" id="tab-translator">
+        <svg><use href="#i-translate"/></svg><span class="txt">Translator</span>
+      </button>
+      <button role="tab" aria-selected="false" data-view="samples" id="tab-samples">
+        <svg><use href="#i-samples"/></svg><span class="txt">Sample Phrases</span><span class="count" id="samplesCount">8</span>
+      </button>
+      <button role="tab" aria-selected="false" data-view="history" id="tab-history">
+        <svg><use href="#i-history"/></svg><span class="txt">History</span><span class="count" id="historyCount" hidden>0</span>
+      </button>
+    </nav>
+
+    <div class="top-actions">
+      <div class="zoom" role="group" aria-label="Zoom level">
+        <button class="z-step" id="btnZoomOut" type="button" title="Zoom out (Alt + -)" aria-label="Zoom out">&minus;</button>
+        <button class="z-val" id="btnZoomVal" type="button" title="Reset zoom to 100%">125%</button>
+        <button class="z-step" id="btnZoomIn" type="button" title="Zoom in (Alt + +)" aria-label="Zoom in">+</button>
+      </div>
+      <button class="icon-btn" id="btnTheme" type="button" title="Toggle theme (Ctrl+D)" aria-label="Toggle dark mode">
+        <svg class="ico-sun"><use href="#i-sun"/></svg>
+      </button>
+      <button class="icon-btn" id="btnFullscreen" type="button" title="Full screen (F11)" aria-label="Toggle full screen">
+        <svg><use href="#i-expand"/></svg>
+      </button>
+      <button class="icon-btn" id="btnShortcuts" type="button" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+        <span style="font-size:14px;font-weight:700">?</span>
+      </button>
+      <button class="btn-new" id="btnNew" type="button">
+        <svg><use href="#i-plus"/></svg><span>New Translation</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= Workspace ================= -->
+  <div class="workspace">
+
+    <!-- ---------- Translator view ---------- -->
+    <section class="view active" id="view-translator" role="tabpanel" aria-labelledby="tab-translator">
+      <div class="studio-head">
+        <div>
+          <h1>Language Translation Studio</h1>
+          <p class="subtitle">Enter text below, choose your source and target languages, and translate with pronunciation support and audio playback.</p>
+        </div>
+        <div class="tone-block">
+          <span class="tone-label" id="toneLabel">Translation Tone</span>
+          <div class="segmented" role="group" aria-labelledby="toneLabel" id="toneGroup">
+            <button type="button" data-tone="Natural" aria-pressed="true">Natural</button>
+            <button type="button" data-tone="Formal" aria-pressed="false">Formal</button>
+            <button type="button" data-tone="Concise" aria-pressed="false">Concise</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lang-card">
+        <div class="lang-row">
+          <div class="field">
+            <label for="sourceLang">Source Language</label>
+            <div class="select-wrap">
+              <select id="sourceLang" aria-label="Source language"></select>
+              <svg class="select-chevron"><use href="#i-chev"/></svg>
+            </div>
+          </div>
+          <button class="btn-swap" id="btnSwap" type="button" title="Swap languages (Alt+S)" aria-label="Swap languages">
+            <svg><use href="#i-swap"/></svg>
+          </button>
+          <div class="field">
+            <label for="targetLang">Target Language</label>
+            <div class="select-wrap">
+              <select id="targetLang" aria-label="Target language"></select>
+              <svg class="select-chevron"><use href="#i-chev"/></svg>
+            </div>
+          </div>
+          <button class="btn-translate" id="btnTranslate" type="button">
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="translateLabel">Translate</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="panels">
+        <!-- Source -->
+        <div class="pane">
+          <div class="pane-head">
+            <div class="pane-title">
+              <span>Source Text</span><span class="sep">·</span>
+              <span class="lang-name" id="sourcePaneLang">Auto-detect</span>
+            </div>
+            <div class="pane-actions">
+              <button class="action-btn" id="btnListenSource" type="button" title="Listen to source text" disabled>
+                <svg><use href="#i-speak"/></svg><span id="listenSourceLabel">Listen</span>
+              </button>
+              <button class="action-btn" id="btnClear" type="button" title="Clear (Alt+C)" disabled>
+                <svg><use href="#i-clear"/></svg>Clear
+              </button>
+            </div>
+          </div>
+          <div class="pane-body">
+            <textarea id="sourceText" maxlength="5000" placeholder="Type or paste text to translate..." aria-label="Text to translate" spellcheck="false"></textarea>
+          </div>
+          <div class="pane-foot">
+            <span id="sourceCount">0 / 5,000 chars · 0 words</span>
+            <span class="spacer"></span>
+            <span class="hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> to translate</span>
+          </div>
+        </div>
+
+        <!-- Target -->
+        <div class="pane">
+          <div class="pane-head">
+            <div class="pane-title">
+              <span>Translated Text</span><span class="sep">·</span>
+              <span class="lang-name" id="targetPaneLang">Spanish</span>
+            </div>
+            <div class="pane-actions">
+              <button class="action-btn" id="btnListenTarget" type="button" title="Listen to translation" disabled>
+                <svg><use href="#i-speak"/></svg><span id="listenTargetLabel">Listen</span>
+              </button>
+              <button class="action-btn bordered" id="btnCopy" type="button" title="Copy translation (Ctrl+Shift+C)" disabled>
+                <svg id="copyIcon"><use href="#i-copy"/></svg><span id="copyLabel">Copy</span>
+              </button>
+            </div>
+          </div>
+          <div class="pane-body" aria-live="polite" aria-atomic="true">
+            <div class="output-empty" id="outputEmpty">
+              <div class="inner">Your translated text will appear here once you enter a phrase and click Translate.</div>
+            </div>
+            <div class="skeleton" id="outputSkeleton" hidden aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+            <div class="output-wrap" id="outputText" hidden></div>
+          </div>
+          <div class="pane-foot">
+            <span id="targetCount">0 chars · 0 words</span>
+            <span class="spacer"></span>
+            <span id="toneFoot">Tone: Natural</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick sample rail -->
+      <div class="rail-wrap">
+        <div class="rail-head">
+          <h2>Sample Phrases</h2>
+          <p>Select an example to populate the translator and preview a result immediately.</p>
+        </div>
+        <div class="rail" id="rail"></div>
+      </div>
+    </section>
+
+    <!-- ---------- Samples view ---------- -->
+    <section class="view" id="view-samples" role="tabpanel" aria-labelledby="tab-samples" hidden>
+      <div class="view-head">
+        <div>
+          <h2>Sample Phrases</h2>
+          <p>Eight ready-made examples. Click one to load it in the translator with a live preview.</p>
+        </div>
+      </div>
+      <div class="view-scroll">
+        <div class="cards" id="samplesGrid"></div>
+      </div>
+    </section>
+
+    <!-- ---------- History view ---------- -->
+    <section class="view" id="view-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+      <div class="view-head">
+        <div>
+          <h2>History</h2>
+          <p>Your recent translations, saved locally in this browser.</p>
+        </div>
+        <button class="link-btn" id="btnClearHistory" type="button" hidden>Clear all history</button>
+      </div>
+      <div class="view-scroll">
+        <div class="history" id="historyList"></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- Shortcut overlay -->
+<div class="shortcuts" id="shortcuts" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+  <div class="shortcuts-panel">
+    <h3>Keyboard shortcuts
+      <button class="icon-btn" id="btnCloseShortcuts" type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </h3>
+    <div class="shortcuts-row"><span>Translate</span><kbd>Ctrl + Enter</kbd></div>
+    <div class="shortcuts-row"><span>Copy translation</span><kbd>Ctrl + Shift + C</kbd></div>
+    <div class="shortcuts-row"><span>Swap languages</span><kbd>Alt + S</kbd></div>
+    <div class="shortcuts-row"><span>Clear text</span><kbd>Alt + C</kbd></div>
+    <div class="shortcuts-row"><span>New translation</span><kbd>Alt + N</kbd></div>
+    <div class="shortcuts-row"><span>Toggle theme</span><kbd>Ctrl + D</kbd></div>
+    <div class="shortcuts-row"><span>Zoom in / out / reset</span><kbd>Alt + + / &minus; / 0</kbd></div>
+    <div class="shortcuts-row"><span>Full screen</span><kbd>F11</kbd></div>
+    <div class="shortcuts-row"><span>Show this panel</span><kbd>?</kbd></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============================================================
+     Constants
+     ============================================================ */
+  var LANGUAGES = [
+    { code: "auto",   name: "Auto-detect",            short: "Auto-detect", speech: null },
+    { code: "en",     name: "English",                short: "English",     speech: "en-US" },
+    { code: "es",     name: "Spanish (Español)",      short: "Spanish",     speech: "es-ES" },
+    { code: "fr",     name: "French (Français)",      short: "French",      speech: "fr-FR" },
+    { code: "de",     name: "German (Deutsch)",       short: "German",      speech: "de-DE" },
+    { code: "it",     name: "Italian (Italiano)",     short: "Italian",     speech: "it-IT" },
+    { code: "pt",     name: "Portuguese (Português)", short: "Portuguese",  speech: "pt-PT" },
+    { code: "nl",     name: "Dutch (Nederlands)",     short: "Dutch",       speech: "nl-NL" },
+    { code: "ru",     name: "Russian (Русский)",      short: "Russian",     speech: "ru-RU" },
+    { code: "ja",     name: "Japanese (日本語)",       short: "Japanese",    speech: "ja-JP" },
+    { code: "ko",     name: "Korean (한국어)",         short: "Korean",      speech: "ko-KR" },
+    { code: "zh-CN",  name: "Chinese (Simplified)",   short: "Chinese",     speech: "zh-CN" },
+    { code: "ar",     name: "Arabic (العربية)",       short: "Arabic",      speech: "ar-SA" },
+    { code: "hi",     name: "Hindi (हिन्दी)",          short: "Hindi",       speech: "hi-IN" },
+    { code: "ta",     name: "Tamil (தமிழ்)",           short: "Tamil",       speech: "ta-IN" },
+    { code: "bn",     name: "Bengali (বাংলা)",         short: "Bengali",     speech: "bn-IN" },
+    { code: "te",     name: "Telugu (తెలుగు)",         short: "Telugu",      speech: "te-IN" },
+    { code: "ml",     name: "Malayalam (മലയാളം)",       short: "Malayalam",   speech: "ml-IN" },
+    { code: "mr",     name: "Marathi (मराठी)",         short: "Marathi",     speech: "mr-IN" },
+    { code: "ur",     name: "Urdu (اردو)",             short: "Urdu",        speech: "ur-PK" },
+    { code: "tr",     name: "Turkish (Türkçe)",       short: "Turkish",     speech: "tr-TR" },
+    { code: "pl",     name: "Polish (Polski)",        short: "Polish",      speech: "pl-PL" },
+    { code: "sv",     name: "Swedish (Svenska)",      short: "Swedish",     speech: "sv-SE" }
+  ];
+
+  var SAMPLES = [
+    { title: "Studio Welcome", source: "en", target: "es",
+      text: "Good morning! Welcome to our Translation Studio. How can we help you today?",
+      translations: {
+        es: { Natural: "¡Buenos días! Bienvenido a nuestro Estudio de Traducción. ¿Cómo podemos ayudarle hoy?",
+              Formal: "Buenos días. Le damos la bienvenida a nuestro Estudio de Traducción. ¿En qué podemos ayudarle hoy?",
+              Concise: "¡Bienvenido a nuestro Estudio de Traducción!" },
+        fr: "Bonjour ! Bienvenue dans notre Studio de Traduction. Comment pouvons-nous vous aider aujourd'hui ?",
+        de: "Guten Morgen! Willkommen in unserem Übersetzungsstudio. Wie können wir Ihnen heute helfen?",
+        it: "Buongiorno! Benvenuto nel nostro Studio di Traduzione. Come possiamo aiutarti oggi?",
+        pt: "Bom dia! Bem-vindo ao nosso Estúdio de Tradução. Como podemos ajudar você hoje?" } },
+    { title: "Train Station", source: "en", target: "es",
+      text: "Excuse me, which platform does the train to Madrid leave from?",
+      translations: {
+        es: { Natural: "Perdone, ¿desde qué andén sale el tren a Madrid?",
+              Formal: "Perdone, ¿desde qué andén sale el tren con destino a Madrid?",
+              Concise: "¿Desde qué andén sale el tren a Madrid?" },
+        fr: "Excusez-moi, de quel quai part le train pour Madrid ?",
+        de: "Entschuldigung, von welchem Gleis fährt der Zug nach Madrid ab?",
+        it: "Mi scusi, da quale binario parte il treno per Madrid?",
+        pt: "Com licença, de qual plataforma sai o trem para Madri?" } },
+    { title: "Project Update", source: "en", target: "fr",
+      text: "We have completed the initial design and will share the final version tomorrow.",
+      translations: {
+        fr: "Nous avons terminé la conception initiale et nous partagerons la version finale demain.",
+        es: "Hemos completado el diseño inicial y compartiremos la versión final mañana.",
+        de: "Wir haben den ersten Entwurf abgeschlossen und werden die endgültige Fassung morgen teilen.",
+        it: "Abbiamo completato il design iniziale e condivideremo la versione finale domani.",
+        pt: "Concluímos o design inicial e compartilharemos a versão final amanhã." } },
+    { title: "Auto-Detect German", source: "auto", target: "en",
+      text: "Guten Tag! Könnten Sie mir bitte helfen? Ich suche den Bahnhof.",
+      translations: {
+        en: "Good day! Could you please help me? I am looking for the train station.",
+        es: "¡Buenas tardes! ¿Podría ayudarme, por favor? Busco la estación de tren.",
+        fr: "Bonjour ! Pourriez-vous m'aider, s'il vous plaît ? Je cherche la gare." } },
+    { title: "Airport Help", source: "en", target: "de",
+      text: "Hello, where is the baggage claim? Our flight just landed.",
+      translations: {
+        de: "Hallo, wo ist die Gepäckausgabe? Unser Flug ist gerade gelandet.",
+        es: "Hola, ¿dónde está la recogida de equipaje? Nuestro vuelo acaba de aterrizar.",
+        fr: "Bonjour, où sont les bagages ? Notre vol vient d'atterrir." } },
+    { title: "Thank You Note", source: "en", target: "es",
+      text: "Thank you so much for your help. I really appreciate your kindness.",
+      translations: {
+        es: { Natural: "Muchas gracias por tu ayuda. Agradezco mucho tu amabilidad.",
+              Formal: "Muchas gracias por su ayuda. Le agradezco sinceramente su amabilidad.",
+              Concise: "Muchas gracias por tu ayuda." },
+        fr: "Merci beaucoup pour votre aide. J'apprécie vraiment votre gentillesse.",
+        de: "Vielen Dank für Ihre Hilfe. Ich schätze Ihre Freundlichkeit sehr." } },
+    { title: "Restaurant Reservation", source: "fr", target: "en",
+      text: "Bonjour, je voudrais réserver une table pour deux ce soir, s'il vous plaît.",
+      translations: {
+        en: "Hello, I would like to reserve a table for two this evening, please.",
+        es: "Hola, me gustaría reservar una mesa para dos esta noche, por favor.",
+        de: "Guten Tag, ich möchte bitte einen Tisch für zwei heute Abend reservieren." } },
+    { title: "Spanish Greeting", source: "auto", target: "en",
+      text: "¡Hola! Me alegro mucho de conocerte. ¿De dónde eres?",
+      translations: {
+        en: "Hello! I'm very happy to meet you. Where are you from?",
+        fr: "Bonjour ! Je suis très heureux de vous rencontrer. D'où venez-vous ?",
+        de: "Hallo! Ich freue mich sehr, Sie kennenzulernen. Woher kommen Sie?" } }
+  ];
+
+  var TONE_CONTRACTIONS = {
+    Formal: [[/\bcan't\b/gi,"cannot"], [/\bwon't\b/gi,"will not"], [/\bdon't\b/gi,"do not"], [/\bdoesn't\b/gi,"does not"],
+              [/\bdidn't\b/gi,"did not"], [/\bisn't\b/gi,"is not"], [/\baren't\b/gi,"are not"], [/\bwasn't\b/gi,"was not"],
+              [/\bweren't\b/gi,"were not"], [/\bwouldn't\b/gi,"would not"], [/\bshouldn't\b/gi,"should not"],
+              [/\bcouldn't\b/gi,"could not"], [/\bhaven't\b/gi,"have not"], [/\bhasn't\b/gi,"has not"],
+              [/\bhadn't\b/gi,"had not"], [/\bi'm\b/gi,"I am"], [/\bit's\b/gi,"it is"], [/\bthat's\b/gi,"that is"],
+              [/\bhe's\b/gi,"he is"], [/\bshe's\b/gi,"she is"], [/\bthey're\b/gi,"they are"], [/\byou're\b/gi,"you are"],
+              [/\bwe're\b/gi,"we are"], [/\bi'll\b/gi,"I will"], [/\bwe'll\b/gi,"we will"], [/\byou'll\b/gi,"you will"],
+              [/\bi've\b/gi,"I have"], [/\bwe've\b/gi,"we have"], [/\bgonna\b/gi,"going to"], [/\bwanna\b/gi,"want to"]],
+    Concise: [[/\bin order to\b/gi,"to"], [/\bdue to the fact that\b/gi,"because"], [/\bat this point in time\b/gi,"now"],
+              [/\bfor the purpose of\b/gi,"for"], [/\bin the event that\b/gi,"if"], [/\ba large number of\b/gi,"many"]]
+  };
+
+  var KEYWORDS = {
+    de: ["der","die","das","und","ist","ich","nicht","ein","eine","bitte","danke","hallo","guten","tag","könnten","mir","suche","bahnhof","morgen","willkommen","entschuldigung","wie","kann","helfen"],
+    es: ["hola","gracias","por","favor","buenos","días","el","la","los","las","es","quiero","bienvenido","perdone","qué","dónde","mucho"],
+    fr: ["bonjour","merci","vous","plaît","je","suis","voudrais","réserver","table","soir","excusez","moi","bienvenue"],
+    pt: ["obrigado","obrigada","bom","dia","você","não","olá"],
+    it: ["ciao","grazie","buongiorno","vorrei","favore","sono"],
+    en: ["hello","thank","you","good","morning","welcome","please","excuse","me","the","is","would","like","where","help"]
+  };
+
+  /* ============================================================
+     Utilities
+     ============================================================ */
+  var $ = function (id) { return document.getElementById(id); };
+  function langByCode(code) { for (var i = 0; i < LANGUAGES.length; i++) if (LANGUAGES[i].code === code) return LANGUAGES[i]; return null; }
+  function langShort(code) { var l = langByCode(code); return l ? l.short : code; }
+  function langName(code) { var l = langByCode(code); return l ? l.name : code; }
+  function countWords(t) { var m = (t || "").trim(); return m ? m.split(/\s+/).length : 0; }
+  function fmt(n) { return n.toLocaleString("en-US"); }
+  function escapeHtml(s) {
+    var map = { "&": "\u0026", "<": "\u003c", ">": "\u003e", "\"": "\u0022", "'": "\u0027" };
+    return String(s).replace(/[&<>"']/g, function (c) { return map[c]; });
+  }
+  function icon(id) { return '<svg><use href="#' + id + '"/></svg>'; }
+
+  /* ============================================================
+     State
+     ============================================================ */
+  var state = {
+    tone: "Natural",
+    translated: "",
+    detected: null,
+    translating: false,
+    speaking: null,
+    view: "translator"
+  };
+
+  var HISTORY_KEY = "lexibridge_history_v2";
+  var CACHE_KEY = "lexibridge_cache_v1";
+  var history = [];
+  var cache = {};
+
+  try { history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]") || []; } catch (e) { history = []; }
+  try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}") || {}; } catch (e) { cache = {}; }
+
+  function persistHistory() { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 30))); } catch (e) {} }
+  function persistCache() {
+    try {
+      var keys = Object.keys(cache);
+      if (keys.length > 120) keys.slice(0, keys.length - 120).forEach(function (k) { delete cache[k]; });
+      localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+    } catch (e) {}
+  }
+
+  /* ============================================================
+     Language detection
+     ============================================================ */
+  function detectLanguage(text) {
+    var t = (text || "").trim();
+    if (!t) return "en";
+    if (/[\u0B80-\u0BFF]/.test(t)) return "ta";
+    if (/[\u0A80-\u0AFF]/.test(t)) return "bn";
+    if (/[\u0C00-\u0C7F]/.test(t)) return "te";
+    if (/[\u0D00-\u0D7F]/.test(t)) return "ml";
+    if (/[\u0900-\u097F]/.test(t)) return "hi";
+    if (/[\u0600-\u06FF]/.test(t)) {
+      var arChars = (t.match(/[\u0600-\u06FF]/g) || []).length;
+      var urChars = (t.match(/[\u0679-\u06D3]/g) || []).length;
+      return urChars > arChars * 0.25 ? "ur" : "ar";
+    }
+    if (/[\u0400-\u04FF]/.test(t)) return "ru";
+    if (/[\u3040-\u30FF]/.test(t)) return "ja";
+    if (/[\uAC00-\uD7AF]/.test(t)) return "ko";
+    if (/[\u4E00-\u9FFF]/.test(t)) return "zh-CN";
+
+    var words = t.toLowerCase().replace(/[^\p{L}\s'-]/gu, " ").split(/\s+/).filter(Boolean);
+    var scores = {};
+    Object.keys(KEYWORDS).forEach(function (code) {
+      var s = 0;
+      for (var i = 0; i < words.length; i++) if (KEYWORDS[code].indexOf(words[i]) !== -1) s++;
+      scores[code] = s;
+    });
+    if (/[äöüß]/i.test(t)) scores.de = (scores.de || 0) + 3;
+    if (/[ñ¿¡]/i.test(t)) scores.es = (scores.es || 0) + 4;
+    if (/[ãõç]/i.test(t)) scores.pt = (scores.pt || 0) + 4;
+    if (/[œêàç]/i.test(t) && /(bonjour|merci|vous|plaît)/i.test(t)) scores.fr = (scores.fr || 0) + 4;
+    if (/[àèéìòù]/i.test(t) && /(grazie|ciao|buongiorno|vorrei)/i.test(t)) scores.it = (scores.it || 0) + 4;
+
+    var best = "en", bestScore = 0;
+    Object.keys(scores).forEach(function (code) { if (scores[code] > bestScore) { bestScore = scores[code]; best = code; } });
+    return best;
+  }
+
+  /* ============================================================
+     Phrasebook + tone shaping
+     ============================================================ */
+  function phrasebookLookup(text, target, tone) {
+    for (var i = 0; i < SAMPLES.length; i++) {
+      var s = SAMPLES[i];
+      if (s.text === text && s.translations && s.translations[target]) {
+        var entry = s.translations[target];
+        if (typeof entry === "string") return entry;
+        return entry[tone] || entry.Natural || null;
+      }
+    }
+    return null;
+  }
+  function applyTone(text, tone) {
+    var rules = TONE_CONTRACTIONS[tone];
+    if (!rules) return text;
+    var out = text;
+    rules.forEach(function (r) { out = out.replace(r[0], r[1]); });
+    return out;
+  }
+
+  /* ============================================================
+     DOM refs
+     ============================================================ */
+  var sourceSel = $("sourceLang"), targetSel = $("targetLang");
+  var sourceText = $("sourceText");
+  var outputText = $("outputText"), outputEmpty = $("outputEmpty"), outputSkeleton = $("outputSkeleton");
+  var sourceCount = $("sourceCount"), targetCount = $("targetCount");
+  var sourcePaneLang = $("sourcePaneLang"), targetPaneLang = $("targetPaneLang");
+  var btnTranslate = $("btnTranslate"), translateLabel = $("translateLabel");
+  var btnSwap = $("btnSwap"), btnClear = $("btnClear"), btnCopy = $("btnCopy"), copyIcon = $("copyIcon"), copyLabel = $("copyLabel");
+  var btnListenSource = $("btnListenSource"), btnListenTarget = $("btnListenTarget");
+  var toneFoot = $("toneFoot"), toastEl = $("toast");
+
+  /* ============================================================
+     Toast
+     ============================================================ */
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
+  }
+
+  /* ============================================================
+     Rendering
+     ============================================================ */
+  var rafPending = false;
+  function scheduleCountUpdate() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(function () {
+      rafPending = false;
+      updateCounts();
+      updateSourcePaneLabel();
+      updateActionStates();
+    });
+  }
+
+  function updateCounts() {
+    var t = sourceText.value;
+    var len = t.length;
+    sourceCount.innerHTML = fmt(len) + " / 5,000 chars &nbsp;·&nbsp; " + fmt(countWords(t)) + " words";
+    targetCount.innerHTML = fmt(state.translated.length) + " chars &nbsp;·&nbsp; " + fmt(countWords(state.translated)) + " words";
+    sourceCount.classList.toggle("warn", len > 4500);
+  }
+
+  function updateSourcePaneLabel() {
+    if (sourceSel.value === "auto") {
+      var t = sourceText.value.trim();
+      if (t) {
+        var code = detectLanguage(t);
+        state.detected = code;
+        sourcePaneLang.textContent = "Detected: " + langShort(code);
+      } else {
+        state.detected = null;
+        sourcePaneLang.textContent = "Auto-detect";
+      }
+    } else {
+      state.detected = sourceSel.value;
+      sourcePaneLang.textContent = langShort(sourceSel.value);
+    }
+  }
+
+  function updateTargetPaneLabel() { targetPaneLang.textContent = langShort(targetSel.value); }
+
+  function updateActionStates() {
+    btnListenSource.disabled = !sourceText.value.trim();
+    btnClear.disabled = !sourceText.value.trim() && !state.translated;
+    btnListenTarget.disabled = !state.translated;
+    btnCopy.disabled = !state.translated;
+    btnTranslate.disabled = state.translating || !sourceText.value.trim();
+  }
+
+  function showOutput(text, isError) {
+    if (text) {
+      outputEmpty.hidden = true;
+      outputSkeleton.hidden = true;
+      outputText.hidden = false;
+      outputText.textContent = text;
+      outputText.classList.toggle("output-error", !!isError);
+    } else {
+      outputSkeleton.hidden = true;
+      outputText.hidden = true;
+      outputText.textContent = "";
+      outputEmpty.hidden = false;
+    }
+  }
+  function showSkeleton(on) {
+    if (on) { outputEmpty.hidden = true; outputText.hidden = true; outputSkeleton.hidden = false; }
+    else outputSkeleton.hidden = true;
+  }
+
+  function setTone(tone) {
+    state.tone = tone;
+    var btns = document.querySelectorAll("#toneGroup button");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-tone") === tone ? "true" : "false");
+    }
+    toneFoot.textContent = "Tone: " + tone;
+  }
+
+  /* ============================================================
+     Speech
+     ============================================================ */
+  function stopSpeaking() {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    state.speaking = null;
+    btnListenSource.classList.remove("speaking");
+    btnListenTarget.classList.remove("speaking");
+    $("listenSourceLabel").textContent = "Listen";
+    $("listenTargetLabel").textContent = "Listen";
+  }
+
+  function speak(text, langCode, which) {
+    if (!text || !text.trim()) return;
+    if (!("speechSynthesis" in window)) { toast("Speech is not supported in this browser."); return; }
+    if (state.speaking === which) { stopSpeaking(); return; }
+    stopSpeaking();
+    var l = langByCode(langCode);
+    var utter = new SpeechSynthesisUtterance(text);
+    utter.lang = (l && l.speech) || langCode || "en-US";
+    utter.rate = 0.95;
+    state.speaking = which;
+    if (which === "source") {
+      btnListenSource.classList.add("speaking");
+      $("listenSourceLabel").textContent = "Stop";
+    } else {
+      btnListenTarget.classList.add("speaking");
+      $("listenTargetLabel").textContent = "Stop";
+    }
+    utter.onend = stopSpeaking;
+    utter.onerror = stopSpeaking;
+    window.speechSynthesis.speak(utter);
+  }
+
+  btnListenSource.addEventListener("click", function () {
+    speak(sourceText.value, sourceSel.value === "auto" ? (state.detected || "en") : sourceSel.value, "source");
+  });
+  btnListenTarget.addEventListener("click", function () { speak(state.translated, targetSel.value, "target"); });
+
+  /* ============================================================
+     Translation engine
+     ============================================================ */
+  function chunkText(text, max) {
+    var chunks = [], current = "";
+    var sentences = text.match(/[^.!?\n]+[.!?]?\s*/g) || [text];
+    sentences.forEach(function (s) {
+      if (s.length > max) {
+        if (current) { chunks.push(current); current = ""; }
+        for (var i = 0; i < s.length; i += max) chunks.push(s.slice(i, i + max));
+      } else if ((current + s).length > max) {
+        chunks.push(current); current = s;
+      } else current += s;
+    });
+    if (current.trim()) chunks.push(current);
+    return chunks.length ? chunks : [text];
+  }
+
+  function fetchWithTimeout(url, ms) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, ms || 9000);
+    return fetch(url, { signal: ctrl.signal }).then(function (r) { clearTimeout(timer); return r; },
+      function (e) { clearTimeout(timer); throw e; });
+  }
+
+  function translateViaGoogle(text, from, to) {
+    return chunkText(text, 900).reduce(function (chain, chunk) {
+      return chain.then(function (acc) {
+        var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + encodeURIComponent(from) +
+          "&tl=" + encodeURIComponent(to) + "&dt=t&q=" + encodeURIComponent(chunk);
+        return fetchWithTimeout(url).then(function (r) {
+          if (!r.ok) throw new Error("Google " + r.status);
+          return r.json();
+        }).then(function (data) {
+          var joined = "";
+          if (data && data[0]) data[0].forEach(function (seg) { if (seg && seg[0]) joined += seg[0]; });
+          if (!joined.trim()) throw new Error("empty");
+          return acc + joined;
+        });
+      });
+    }, Promise.resolve(""));
+  }
+
+  function translateViaMyMemory(text, from, to) {
+    return chunkText(text, 450).reduce(function (chain, chunk) {
+      return chain.then(function (acc) {
+        var url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(chunk) +
+          "&langpair=" + encodeURIComponent(from + "|" + to);
+        return fetchWithTimeout(url).then(function (r) {
+          if (!r.ok) throw new Error("MyMemory " + r.status);
+          return r.json();
+        }).then(function (data) {
+          var t = data && data.responseData && data.responseData.translatedText;
+          if (!t || /MYMEMORY WARNING|INVALID/i.test(t)) throw new Error("unavailable");
+          return acc + t;
+        });
+      });
+    }, Promise.resolve(""));
+  }
+
+  function cacheKey(text, from, to, tone) { return from + "|" + to + "|" + tone + "|" + text; }
+
+  function doTranslate() {
+    var text = sourceText.value.trim();
+    if (!text) { toast("Enter some text to translate first."); sourceText.focus(); return Promise.resolve(); }
+    if (state.translating) return Promise.resolve();
+
+    var from = sourceSel.value === "auto" ? detectLanguage(text) : sourceSel.value;
+    var to = targetSel.value;
+    state.detected = from;
+    updateSourcePaneLabel();
+
+    state.translating = true;
+    btnTranslate.classList.add("loading");
+    btnTranslate.disabled = true;
+    translateLabel.textContent = "Translating…";
+    stopSpeaking();
+    showSkeleton(true);
+
+    function finish(result) {
+      state.translating = false;
+      btnTranslate.classList.remove("loading");
+      translateLabel.textContent = "Translate";
+      state.translated = result;
+      showOutput(result, false);
+      updateCounts();
+      updateActionStates();
+    }
+    function fail(msg) {
+      state.translating = false;
+      btnTranslate.classList.remove("loading");
+      translateLabel.textContent = "Translate";
+      showOutput(msg, true);
+      updateCounts();
+      updateActionStates();
+    }
+
+    if (from === to) {
+      finish(text);
+      toast("Source and target languages are the same.");
+      return Promise.resolve();
+    }
+
+    var key = cacheKey(text, from, to, state.tone);
+    if (cache[key]) {
+      finish(cache[key]);
+      addToHistory(text, cache[key], from, to);
+      toast("Loaded from cache");
+      return Promise.resolve();
+    }
+
+    var known = phrasebookLookup(text, to, state.tone);
+    if (known !== null) {
+      finish(known);
+      cache[key] = known; persistCache();
+      addToHistory(text, known, from, to);
+      toast("Translated to " + langShort(to));
+      return Promise.resolve();
+    }
+
+    return translateViaGoogle(text, from, to)
+      .catch(function () { return translateViaMyMemory(text, from, to); })
+      .then(function (result) {
+        var shaped = applyTone(result.trim(), state.tone);
+        finish(shaped);
+        cache[key] = shaped; persistCache();
+        addToHistory(text, shaped, from, to);
+      })
+      .catch(function () {
+        var fallback = phrasebookLookup(text, to, state.tone);
+        if (fallback !== null) {
+          finish(fallback);
+          addToHistory(text, fallback, from, to);
+        } else {
+          fail("We couldn't translate that just now. Check your connection and try again.");
+          toast("Translation failed — please try again.");
+        }
+      });
+  }
+
+  btnTranslate.addEventListener("click", doTranslate);
+
+  /* ============================================================
+     Controls
+     ============================================================ */
+  sourceText.addEventListener("input", scheduleCountUpdate);
+  sourceText.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); doTranslate(); }
+  });
+  sourceSel.addEventListener("change", function () { updateSourcePaneLabel(); updateActionStates(); });
+  targetSel.addEventListener("change", function () { updateTargetPaneLabel(); updateActionStates(); });
+
+  var toneBtns = document.querySelectorAll("#toneGroup button");
+  for (var ti = 0; ti < toneBtns.length; ti++) {
+    toneBtns[ti].addEventListener("click", function () {
+      var tone = this.getAttribute("data-tone");
+      if (tone === state.tone) return;
+      setTone(tone);
+      if (sourceText.value.trim() && state.translated) doTranslate();
+    });
+  }
+
+  btnSwap.addEventListener("click", function () {
+    var oldSource = sourceSel.value, oldTarget = targetSel.value;
+    var newSource = oldTarget;
+    var newTarget = oldSource === "auto" ? (state.detected && state.detected !== oldTarget ? state.detected : "en") : oldSource;
+    sourceSel.value = newSource;
+    targetSel.value = newTarget === "auto" ? "en" : newTarget;
+    btnSwap.classList.add("spin");
+    setTimeout(function () { btnSwap.classList.remove("spin"); }, 260);
+    updateSourcePaneLabel();
+    updateTargetPaneLabel();
+    if (state.translated) {
+      sourceText.value = state.translated;
+      state.translated = "";
+      showOutput("", false);
+      updateCounts(); updateSourcePaneLabel(); updateActionStates();
+      doTranslate();
+    } else {
+      toast("Languages swapped: " + langShort(newSource) + " → " + langShort(targetSel.value));
+    }
+    sourceText.focus();
+  });
+
+  function clearAll(focusIt) {
+    stopSpeaking();
+    sourceText.value = "";
+    state.translated = "";
+    state.detected = null;
+    showOutput("", false);
+    sourcePaneLang.textContent = sourceSel.value === "auto" ? "Auto-detect" : langShort(sourceSel.value);
+    updateCounts();
+    updateActionStates();
+    clearSelection();
+    if (focusIt !== false) sourceText.focus();
+  }
+  btnClear.addEventListener("click", function () { clearAll(true); toast("Cleared"); });
+
+  btnCopy.addEventListener("click", function () {
+    if (!state.translated) return;
+    var done = function () {
+      copyLabel.textContent = "Copied";
+      copyIcon.innerHTML = '<use href="#i-check"/>';
+      toast("Translated text copied");
+      setTimeout(function () { copyLabel.textContent = "Copy"; copyIcon.innerHTML = '<use href="#i-copy"/>'; }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(state.translated).then(done).catch(function () { fallbackCopy(done); });
+    } else fallbackCopy(done);
+  });
+  function fallbackCopy(done) {
+    var ta = document.createElement("textarea");
+    ta.value = state.translated;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); } catch (e) { toast("Copy failed — select the text and copy manually."); }
+    document.body.removeChild(ta);
+  }
+
+  $("btnNew").addEventListener("click", function () {
+    sourceSel.value = "auto"; targetSel.value = "es"; setTone("Natural");
+    updateSourcePaneLabel(); updateTargetPaneLabel();
+    clearAll(true);
+    toast("New translation started");
+  });
+
+  /* ============================================================
+     Sample phrases (rail + grid)
+     ============================================================ */
+  var sampleNodes = [];
+  function clearSelection() {
+    sampleNodes.forEach(function (n) { n.setAttribute("aria-pressed", "false"); });
+  }
+  function loadSample(sample, node) {
+    clearSelection();
+    if (node) node.setAttribute("aria-pressed", "true");
+    sourceSel.value = sample.source;
+    targetSel.value = sample.target;
+    sourceText.value = sample.text;
+    state.translated = "";
+    showOutput("", false);
+    updateSourcePaneLabel(); updateTargetPaneLabel(); updateCounts(); updateActionStates();
+    switchView("translator");
+    doTranslate();
+  }
+
+  function buildSamples() {
+    var rail = $("rail"), grid = $("samplesGrid");
+    SAMPLES.forEach(function (sample) {
+      var meta = langName(sample.source) + " → " + langShort(sample.target);
+
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip";
+      chip.setAttribute("aria-pressed", "false");
+      chip.setAttribute("aria-label", "Use sample: " + sample.title);
+      chip.innerHTML =
+        '<span class="chip-top"><span class="chip-title">' + escapeHtml(sample.title) + '</span>' +
+        '<span class="chip-arrow">' + icon("i-arrow") + '</span></span>' +
+        '<span class="chip-text">' + escapeHtml(sample.text) + '</span>' +
+        '<span class="chip-meta">' + escapeHtml(meta) + '</span>';
+      chip.addEventListener("click", function () { loadSample(sample, chip); });
+      rail.appendChild(chip);
+      sampleNodes.push(chip);
+
+      var card = document.createElement("button");
+      card.type = "button";
+      card.className = "card";
+      card.setAttribute("aria-pressed", "false");
+      card.setAttribute("aria-label", "Use sample: " + sample.title);
+      card.innerHTML =
+        '<span class="card-top"><span class="card-title">' + escapeHtml(sample.title) + '</span>' +
+        '<span class="chip-arrow">' + icon("i-arrow") + '</span></span>' +
+        '<span class="card-text">' + escapeHtml(sample.text) + '</span>' +
+        '<span class="card-meta">' + escapeHtml(meta) + '</span>';
+      card.addEventListener("click", function () { loadSample(sample, card); });
+      grid.appendChild(card);
+      sampleNodes.push(card);
+    });
+    $("samplesCount").textContent = SAMPLES.length;
+  }
+
+  /* ============================================================
+     History
+     ============================================================ */
+  function addToHistory(srcText, tgtText, fromCode, toCode) {
+    if (!srcText || !tgtText || fromCode === toCode) return;
+    var top = history[0];
+    if (top && top.sourceText === srcText && top.translatedText === tgtText && top.target === toCode) return;
+    history.unshift({
+      id: Date.now() + "-" + Math.random().toString(36).slice(2, 8),
+      sourceText: srcText, translatedText: tgtText, source: fromCode, target: toCode,
+      tone: state.tone, time: new Date().toISOString()
+    });
+    history = history.slice(0, 30);
+    persistHistory();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    var list = $("historyList");
+    list.innerHTML = "";
+    var counter = $("historyCount");
+    counter.textContent = history.length;
+    counter.hidden = history.length === 0;
+    $("btnClearHistory").hidden = history.length === 0;
+
+    if (!history.length) {
+      list.innerHTML = '<div class="empty">' + icon("i-empty") +
+        '<strong>No translations yet</strong><p>Translate a phrase and it will be saved here for quick access.</p></div>';
+      return;
+    }
+    history.forEach(function (item) {
+      var row = document.createElement("div");
+      row.className = "h-item";
+
+      var main = document.createElement("button");
+      main.type = "button";
+      main.className = "h-main";
+      main.title = "Restore this translation";
+      main.innerHTML = '<div class="h-src">' + escapeHtml(item.sourceText) + '</div>' +
+                       '<div class="h-dst">' + escapeHtml(item.translatedText) + '</div>';
+      main.addEventListener("click", function () { restoreHistoryItem(item); });
+
+      var meta = document.createElement("span");
+      meta.className = "h-meta";
+      var d = new Date(item.time);
+      meta.innerHTML = '<span class="badge">' + escapeHtml(langShort(item.source)) + " → " + escapeHtml(langShort(item.target)) + '</span>' +
+        '<span class="time">' + (isNaN(d) ? "" : d.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + '</span>';
+
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "btn-icon-danger";
+      del.title = "Delete entry";
+      del.setAttribute("aria-label", "Delete history entry");
+      del.innerHTML = icon("i-trash");
+      del.addEventListener("click", function () {
+        history = history.filter(function (h) { return h.id !== item.id; });
+        persistHistory(); renderHistory(); toast("History entry deleted");
+      });
+
+      row.appendChild(main); row.appendChild(meta); row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+
+  function restoreHistoryItem(item) {
+    sourceSel.value = langByCode(item.source) ? item.source : "auto";
+    targetSel.value = langByCode(item.target) && item.target !== "auto" ? item.target : "es";
+    if (item.tone) setTone(item.tone);
+    sourceText.value = item.sourceText;
+    state.translated = item.translatedText;
+    state.detected = item.source;
+    showOutput(item.translatedText, false);
+    updateSourcePaneLabel(); updateTargetPaneLabel(); updateCounts(); updateActionStates();
+    clearSelection();
+    switchView("translator");
+    toast("Restored from history");
+  }
+
+  $("btnClearHistory").addEventListener("click", function () {
+    if (!history.length) return;
+    if (window.confirm("Clear all translation history?")) {
+      history = []; persistHistory(); renderHistory(); toast("History cleared");
+    }
+  });
+
+  /* ============================================================
+     View switching
+     ============================================================ */
+  function switchView(name) {
+    state.view = name;
+    var views = document.querySelectorAll(".view");
+    for (var i = 0; i < views.length; i++) {
+      var active = views[i].id === "view-" + name;
+      views[i].classList.toggle("active", active);
+      views[i].hidden = !active;
+    }
+    var tabs = document.querySelectorAll(".nav button");
+    for (var j = 0; j < tabs.length; j++) {
+      tabs[j].setAttribute("aria-selected", tabs[j].getAttribute("data-view") === name ? "true" : "false");
+    }
+    if (name === "translator") setTimeout(function () { sourceText.focus(); }, 60);
+  }
+  var tabBtns = document.querySelectorAll(".nav button");
+  for (var tb = 0; tb < tabBtns.length; tb++) {
+    tabBtns[tb].addEventListener("click", function () { switchView(this.getAttribute("data-view")); });
+  }
+  $("brand").addEventListener("click", function (e) { e.preventDefault(); clearAll(false); switchView("translator"); });
+
+  /* ============================================================
+     Theme
+     ============================================================ */
+  var THEME_KEY = "lexibridge_theme_v2";
+  function currentTheme() { return document.documentElement.getAttribute("data-theme") || "light"; }
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    var useDark = theme === "dark";
+    $("btnTheme").innerHTML = useDark ? icon("i-sun") : icon("i-moon");
+    $("btnTheme").title = useDark ? "Switch to light mode (Ctrl+D)" : "Switch to dark mode (Ctrl+D)";
+    $("btnTheme").setAttribute("aria-label", useDark ? "Switch to light mode" : "Switch to dark mode");
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+  }
+  (function initTheme() {
+    var saved = null;
+    try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+    var theme = saved || "light";
+    applyTheme(theme);
+  })();
+  $("btnTheme").addEventListener("click", function () {
+    applyTheme(currentTheme() === "dark" ? "light" : "dark");
+  });
+
+  /* ============================================================
+     Zoom
+     ============================================================ */
+  var ZOOM_KEY = "lexibridge_zoom_v1";
+  var ZOOM_STEPS = [0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.5, 1.75, 2];
+  var zoomLevel = 1.25;
+
+  function applyZoom(z) {
+    zoomLevel = Math.min(2, Math.max(0.7, z));
+    document.documentElement.style.setProperty("--zoom", String(zoomLevel));
+    $("btnZoomVal").textContent = Math.round(zoomLevel * 100) + "%";
+    try { localStorage.setItem(ZOOM_KEY, String(zoomLevel)); } catch (e) {}
+  }
+  function stepZoom(dir) {
+    var best = 0, diff = Infinity;
+    for (var j = 0; j < ZOOM_STEPS.length; j++) {
+      var d = Math.abs(ZOOM_STEPS[j] - zoomLevel);
+      if (d < diff) { diff = d; best = j; }
+    }
+    applyZoom(ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, Math.max(0, best + dir))]);
+  }
+  (function initZoom() {
+    var saved = NaN;
+    try { saved = parseFloat(localStorage.getItem(ZOOM_KEY)); } catch (e) {}
+    applyZoom(isFinite(saved) && saved >= 0.7 && saved <= 2 ? saved : 1.25);
+  })();
+  $("btnZoomIn").addEventListener("click", function () { stepZoom(1); });
+  $("btnZoomOut").addEventListener("click", function () { stepZoom(-1); });
+  $("btnZoomVal").addEventListener("click", function () { applyZoom(1); });
+
+  /* ============================================================
+     Fullscreen
+     ============================================================ */
+  $("btnFullscreen").addEventListener("click", function () {
+    if (!document.fullscreenElement) {
+      (document.documentElement.requestFullscreen || function () {}).call(document.documentElement);
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen();
+    }
+  });
+
+  /* ============================================================
+     Shortcut overlay
+     ============================================================ */
+  var shortcuts = $("shortcuts");
+  function toggleShortcuts(force) {
+    var open = force !== undefined ? force : !shortcuts.classList.contains("open");
+    shortcuts.classList.toggle("open", open);
+    if (open) $("btnCloseShortcuts").focus();
+  }
+  $("btnShortcuts").addEventListener("click", function () { toggleShortcuts(); });
+  $("btnCloseShortcuts").addEventListener("click", function () { toggleShortcuts(false); });
+  shortcuts.addEventListener("click", function (e) { if (e.target === shortcuts) toggleShortcuts(false); });
+
+  document.addEventListener("keydown", function (e) {
+    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if (e.key === "Escape" && shortcuts.classList.contains("open")) { toggleShortcuts(false); return; }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "C" || e.key === "c")) {
+      if (state.translated) { e.preventDefault(); btnCopy.click(); }
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === "d" || e.key === "D")) {
+      e.preventDefault(); $("btnTheme").click(); return;
+    }
+    if (e.key === "?" && !typing) { e.preventDefault(); toggleShortcuts(); return; }
+    if (e.altKey && !e.ctrlKey && !e.metaKey) {
+      var k = (e.key || "").toLowerCase();
+      if (k === "s") { e.preventDefault(); btnSwap.click(); }
+      else if (k === "c") { e.preventDefault(); clearAll(true); }
+      else if (k === "n") { e.preventDefault(); $("btnNew").click(); }
+      else if (k === "=" || k === "+") { e.preventDefault(); stepZoom(1); }
+      else if (k === "-" || k === "_") { e.preventDefault(); stepZoom(-1); }
+      else if (k === "0") { e.preventDefault(); applyZoom(1); }
+    }
+  });
+
+  /* ============================================================
+     Init
+     ============================================================ */
+  LANGUAGES.forEach(function (l) {
+    var o1 = document.createElement("option"); o1.value = l.code; o1.textContent = l.name;
+    sourceSel.appendChild(o1);
+    if (l.code !== "auto") {
+      var o2 = document.createElement("option"); o2.value = l.code; o2.textContent = l.name;
+      targetSel.appendChild(o2);
+    }
+  });
+  sourceSel.value = "auto";
+  targetSel.value = "es";
+
+  buildSamples();
+  setTone("Natural");
+  updateSourcePaneLabel();
+  updateTargetPaneLabel();
+  updateCounts();
+  updateActionStates();
+  renderHistory();
+})();
+</script>
+</body>
+</html>
