@@ -90,6 +90,7 @@ body{
   text-rendering:optimizeLegibility;overflow:hidden;
 }
 button,select,textarea,input{font:inherit;color:inherit}
+html{-webkit-tap-highlight-color:rgba(37,99,235,.18)}
 button{cursor:pointer;border:none;background:none}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 ::selection{background:var(--accent-ring)}
@@ -388,6 +389,10 @@ kbd{font-family:var(--font-sans);font-size:11.5px;font-weight:600;background:var
   .field{flex:1 1 calc(50% - 30px)}
   .btn-translate{flex:1 1 100%;width:100%}
   .h-meta .time{display:none}
+  .topbar{flex-wrap:wrap;height:auto;padding:8px clamp(12px,3vw,20px);row-gap:8px}
+  .brand{order:1}
+  .top-actions{order:2;margin-left:auto}
+  .nav{order:3;flex:1 1 100%;justify-content:center}
 }
 @media (max-width:620px){
   .nav button span.txt{display:none}
@@ -401,6 +406,10 @@ kbd{font-family:var(--font-sans);font-size:11.5px;font-weight:600;background:var
   .chip{width:210px}
   .pane-foot .hint{display:none}
   .cards{grid-template-columns:1fr}
+  #btnFullscreen,#btnShortcuts{display:none}
+  .zoom .z-step{height:36px}
+  .zoom .z-val{height:36px;min-width:46px}
+  .field select,textarea#sourceText{font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
@@ -1440,7 +1449,8 @@ kbd{font-family:var(--font-sans);font-size:11.5px;font-weight:600;background:var
   (function initZoom() {
     var saved = NaN;
     try { saved = parseFloat(localStorage.getItem(ZOOM_KEY)); } catch (e) {}
-    applyZoom(isFinite(saved) && saved >= 0.7 && saved <= 2 ? saved : 1.25);
+    var fallback = window.innerWidth < 720 ? 1 : 1.25;
+    applyZoom(isFinite(saved) && saved >= 0.7 && saved <= 2 ? saved : fallback);
   })();
   $("btnZoomIn").addEventListener("click", function () { stepZoom(1); });
   $("btnZoomOut").addEventListener("click", function () { stepZoom(-1); });

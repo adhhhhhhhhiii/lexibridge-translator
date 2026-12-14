@@ -35,3 +35,14 @@ API calls, which need an `http://` origin).
 - **Extras**: Ctrl+Enter to translate, 5,000-char limit with counters, copy to clipboard,
   swap languages, and history saved in `localStorage` (click to restore, delete, or clear).
 - **New Translation** button resets languages, tone and text.
+- **Zoom**: header control `− 125% +` (70%–200%), persisted in `localStorage`; keyboard
+  `Alt +` / `Alt -` / `Alt 0`. Defaults to 125% on desktop and 100% on phones.
+- **Themes**: light by default, moon toggle for dark mode (`Ctrl + D`), persisted.
+
+## Responsive
+
+Full-screen and edge-to-edge on desktop (tested at 1440×900 and 1920×1080 — the page
+never scrolls, panels scroll internally). On tablets the header wraps to two rows and the
+language fields stack; below 620px the nav collapses to icons, inputs switch to 16px
+(iOS auto-zoom safe) and the page scrolls vertically. Verified with zero horizontal
+overflow at 390px.
